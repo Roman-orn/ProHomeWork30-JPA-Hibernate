@@ -1,13 +1,20 @@
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.NoResultException;
 
+import java.util.List;
 import java.util.Optional;
 
 public class StudentDao {
 
+    private final EntityManagerFactory emf;
+
+    public StudentDao(EntityManagerFactory emf) {
+        this.emf = emf;
+    }
+
     public Student save(Student entity) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             EntityTransaction transaction = manager.getTransaction();
             try {
@@ -25,7 +32,6 @@ public class StudentDao {
     }
 
     public Optional<Student> findById(Long id) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             Student student = manager.find(Student.class, id);
             return Optional.ofNullable(student);
@@ -35,7 +41,6 @@ public class StudentDao {
     }
 
     public void update(Student entity) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             if (entity.getId() == null || manager.find(Student.class, entity.getId()) == null) {
                 throw new DataProcessingException("Failed to update student. Student not found");
@@ -55,12 +60,11 @@ public class StudentDao {
         }
     }
 
-    public void deleteById(Long id) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
+    public boolean deleteById(Long id) {
         try (EntityManager manager = emf.createEntityManager()) {
             Student student = manager.find(Student.class, id);
             if (student == null) {
-                throw new DataProcessingException(String.format("Failed to delete the student. Student with ID=%d not found.", id));
+                return false;
             }
 
             EntityTransaction transaction = manager.getTransaction();
@@ -68,12 +72,37 @@ public class StudentDao {
                 transaction.begin();
                 manager.remove(student);
                 transaction.commit();
+                return true;
             } catch (Exception ex) {
                 if (transaction.isActive()) {
                     transaction.rollback();
                 }
                 throw new DataProcessingException("Database error during delete for student with id=" + id, ex);
             }
+        }
+    }
+
+    public Optional<Student> findByEmail(String email) {
+        try (EntityManager manager = emf.createEntityManager()) {
+            Student student = manager
+                    .createQuery("FROM Student s WHERE s.email = :email", Student.class)
+                    .setParameter("email", email)
+                    .getSingleResult();
+            return Optional.of(student);
+        } catch (NoResultException ex) {
+            return Optional.empty();
+        } catch (Exception ex) {
+            throw new DataProcessingException("Database error when searching for a student by email=" + email, ex);
+        }
+    }
+
+    public List<Student> findAll() {
+        try (EntityManager manager = emf.createEntityManager()) {
+            return manager
+                    .createQuery("FROM Student", Student.class)
+                    .getResultList();
+        } catch (Exception ex) {
+            throw new DataProcessingException("Database error while retrieving the list of all students", ex);
         }
     }
 }

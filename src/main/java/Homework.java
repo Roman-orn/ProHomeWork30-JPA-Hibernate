@@ -19,7 +19,7 @@ public class Homework {
     @Column
     private Integer mark;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id")
     private Student student;
 

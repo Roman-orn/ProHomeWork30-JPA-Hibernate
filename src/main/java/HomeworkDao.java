@@ -6,8 +6,13 @@ import java.util.Optional;
 
 public class HomeworkDao {
 
+    private final EntityManagerFactory emf;
+
+    public HomeworkDao(EntityManagerFactory emf) {
+        this.emf = HibernateUtil.getEntityManagerFactory();
+    }
+
     public Homework save(Homework entity) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             EntityTransaction transaction = manager.getTransaction();
             try {
@@ -25,7 +30,6 @@ public class HomeworkDao {
     }
 
     public Optional<Homework> findById(Long id) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             Homework homework = manager.find(Homework.class, id);
             return Optional.ofNullable(homework);
@@ -35,7 +39,6 @@ public class HomeworkDao {
     }
 
     public void update(Homework entity) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
         try (EntityManager manager = emf.createEntityManager()) {
             if (entity.getId() == null || manager.find(Homework.class, entity.getId()) == null) {
                 throw new DataProcessingException("Failed to update homework. Homework not found");
@@ -55,12 +58,11 @@ public class HomeworkDao {
         }
     }
 
-    public void deleteById(Long id) {
-        EntityManagerFactory emf = HibernateUtil.getEntityManagerFactory();
+    public boolean deleteById(Long id) {
         try (EntityManager manager = emf.createEntityManager()) {
             Homework homework = manager.find(Homework.class, id);
             if (homework == null) {
-                throw new DataProcessingException(String.format("Failed to delete the homework. Homework with ID=%d not found.", id));
+                return false;
             }
 
             EntityTransaction transaction = manager.getTransaction();
@@ -68,6 +70,7 @@ public class HomeworkDao {
                 transaction.begin();
                 manager.remove(homework);
                 transaction.commit();
+                return true;
             } catch (Exception ex) {
                 if (transaction.isActive()) {
                     transaction.rollback();
