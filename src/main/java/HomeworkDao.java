@@ -9,7 +9,7 @@ public class HomeworkDao {
     private final EntityManagerFactory emf;
 
     public HomeworkDao(EntityManagerFactory emf) {
-        this.emf = HibernateUtil.getEntityManagerFactory();
+        this.emf = emf;
     }
 
     public Homework save(Homework entity) {

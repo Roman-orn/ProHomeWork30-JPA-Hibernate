@@ -1,7 +1,6 @@
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.NoResultException;
 
 import java.util.List;
 import java.util.Optional;
@@ -84,13 +83,11 @@ public class StudentDao {
 
     public Optional<Student> findByEmail(String email) {
         try (EntityManager manager = emf.createEntityManager()) {
-            Student student = manager
+            return manager
                     .createQuery("FROM Student s WHERE s.email = :email", Student.class)
                     .setParameter("email", email)
-                    .getSingleResult();
-            return Optional.of(student);
-        } catch (NoResultException ex) {
-            return Optional.empty();
+                    .getResultStream()
+                    .findFirst();
         } catch (Exception ex) {
             throw new DataProcessingException("Database error when searching for a student by email=" + email, ex);
         }
